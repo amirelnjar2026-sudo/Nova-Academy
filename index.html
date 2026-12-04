@@ -642,9 +642,10 @@ for i in range(1, 4):
           </div>
           <div class="pt-2 border-t border-slate-800 space-y-2">
             <label class="block text-[11px] font-bold text-slate-300">🔗 رابط المزامنة السحابية التلقائية (اختياري — Firebase Realtime DB JSON URL):</label>
-            <div class="flex gap-2">
-              <input id="cloudSyncUrlInput" type="url" placeholder="https://your-project.firebaseio.com/nova_academy.json" class="flex-1 px-3 py-1.5 rounded-xl bg-[#0e1530] border border-slate-700 text-xs text-white font-mono-code focus:border-cyan-400 focus:outline-none" />
-              <button id="btnSaveCloudSyncUrl" type="button" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold">ربط ومزامنة</button>
+            <div class="flex flex-wrap gap-2">
+              <input id="cloudSyncUrlInput" type="url" placeholder="https://your-project.firebaseio.com/nova_academy.json" class="flex-1 min-w-[200px] px-3 py-1.5 rounded-xl bg-[#0e1530] border border-slate-700 text-xs text-white font-mono-code focus:border-cyan-400 focus:outline-none" />
+              <button id="btnSaveCloudSyncUrl" type="button" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold">ربط وحفظ</button>
+              <button id="btnPullCloudSync" type="button" class="px-3 py-1.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-bold">🔄 جلب التحديثات</button>
             </div>
           </div>
         </div>
@@ -825,6 +826,8 @@ for i in range(1, 4):
       document.getElementById("platformLogoImg").src = state.platformLogo;
       document.getElementById("heroLogoImg").src = state.platformLogo;
       document.getElementById("settingsLogoPreview").src = state.platformLogo;
+      const syncInp = document.getElementById("cloudSyncUrlInput");
+      if (syncInp && state.cloudSyncUrl && !syncInp.value) syncInp.value = state.cloudSyncUrl;
       syncAppIcons(state.platformLogo);
 
       document.getElementById("currentUserName").textContent = user.name;
@@ -1408,28 +1411,76 @@ for i in range(1, 4):
       }
     }
 
-    function tryStartAutoRecorder() {
+    function ensureAudioVideoMixerAndRecord(session) {
       try {
-        const tracks = [];
-        if (liveMediaState.screenStream) liveMediaState.screenStream.getVideoTracks().forEach(t => tracks.push(t));
-        else if (liveMediaState.camStream) liveMediaState.camStream.getVideoTracks().forEach(t => tracks.push(t));
-        if (liveMediaState.micStream) liveMediaState.micStream.getAudioTracks().forEach(t => tracks.push(t));
+        if (liveMediaState.recorder && liveMediaState.recorder.state === "recording") return;
+        const canvas = document.createElement("canvas");
+        canvas.width = 1280;
+        canvas.height = 720;
+        const ctx = canvas.getContext("2d");
+        liveMediaState.mixCanvas = canvas;
 
-        if (tracks.length > 0 && typeof MediaRecorder !== "undefined") {
-          if (liveMediaState.recorder && liveMediaState.recorder.state !== "inactive") {
-            liveMediaState.recorder.stop();
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (AudioCtx) {
+          const audioCtx = new AudioCtx();
+          const dest = audioCtx.createMediaStreamDestination();
+          liveMediaState.audioCtx = audioCtx;
+          liveMediaState.audioDest = dest;
+        }
+
+        const drawFrame = () => {
+          if (!liveMediaState.activeSession) return;
+          const vidEl = document.getElementById("liveStageVideo");
+          ctx.fillStyle = "#060918";
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+          if (vidEl && !vidEl.classList.contains("hidden") && vidEl.readyState >= 2) {
+            ctx.drawImage(vidEl, 0, 0, canvas.width, canvas.height);
+          } else {
+            ctx.fillStyle = "#0e1530";
+            ctx.fillRect(60, 60, canvas.width - 120, canvas.height - 120);
+            ctx.fillStyle = "#ffffff";
+            ctx.font = "bold 40px Cairo, sans-serif";
+            ctx.textAlign = "center";
+            ctx.fillText("Nova Academy — بث مباشر", canvas.width / 2, canvas.height / 2 - 20);
+            ctx.fillStyle = "#38bdf8";
+            ctx.font = "26px Cairo, sans-serif";
+            ctx.fillText(session.title || "", canvas.width / 2, canvas.height / 2 + 35);
           }
+          liveMediaState.mixRaf = requestAnimationFrame(drawFrame);
+        };
+        drawFrame();
+
+        const videoStream = canvas.captureStream(25);
+        const tracks = [...videoStream.getVideoTracks()];
+        if (liveMediaState.audioDest) {
+          liveMediaState.audioDest.stream.getAudioTracks().forEach(t => tracks.push(t));
+        }
+
+        if (typeof MediaRecorder !== "undefined") {
           const combined = new MediaStream(tracks);
-          const rec = new MediaRecorder(combined);
+          const rec = new MediaRecorder(combined, { mimeType: "video/webm" });
           rec.ondataavailable = (ev) => {
             if (ev.data && ev.data.size > 0) liveMediaState.recordedChunks.push(ev.data);
           };
           rec.start(1000);
           liveMediaState.recorder = rec;
         }
-      } catch (e) {
-        // Fallback timer-based recording metadata when hardware stream is unavailable
-      }
+      } catch (e) {}
+    }
+
+    function connectMicToMixer(stream) {
+      try {
+        if (liveMediaState.audioCtx && liveMediaState.audioDest && stream) {
+          if (liveMediaState.audioCtx.state === "suspended") liveMediaState.audioCtx.resume();
+          const src = liveMediaState.audioCtx.createMediaStreamSource(stream);
+          src.connect(liveMediaState.audioDest);
+        }
+      } catch (e) {}
+    }
+
+    function tryStartAutoRecorder() {
+      if (liveMediaState.micStream) connectMicToMixer(liveMediaState.micStream);
     }
 
     function startLiveRoom(session, isStaff) {
@@ -1448,7 +1499,7 @@ for i in range(1, 4):
               <span class="live-dot"></span> البث المباشر يعمل الآن (Live)
             </div>
             <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/15 text-amber-300 border border-amber-400/30 text-xs font-bold">
-              ⏺️ تسجيل تلقائي: <span id="liveRecTimer" class="font-mono-code">00:00</span>
+              ⏺️ تسجيل صوت وصورة تلقائياً: <span id="liveRecTimer" class="font-mono-code">00:00</span>
             </div>
           </div>
 
@@ -1479,6 +1530,7 @@ for i in range(1, 4):
         </div>
       `;
 
+      ensureAudioVideoMixerAndRecord(session);
       if (liveMediaState.timerInterval) clearInterval(liveMediaState.timerInterval);
       liveMediaState.timerInterval = setInterval(() => {
         liveMediaState.secondsElapsed += 1;
@@ -1557,6 +1609,10 @@ for i in range(1, 4):
       if (liveMediaState.timerInterval) {
         clearInterval(liveMediaState.timerInterval);
         liveMediaState.timerInterval = null;
+      }
+      if (liveMediaState.mixRaf) {
+        cancelAnimationFrame(liveMediaState.mixRaf);
+        liveMediaState.mixRaf = null;
       }
 
       const activeSess = liveMediaState.activeSession;
@@ -2756,6 +2812,29 @@ for i in range(1, 4):
       if (e.target.files[0]) importSyncPackage(e.target.files[0]);
       e.target.value = "";
     });
+    async function pullFromCloudSync(silent = false) {
+      if (!state.cloudSyncUrl || !state.cloudSyncUrl.startsWith("https://")) return;
+      try {
+        const res = await fetch(state.cloudSyncUrl);
+        if (!res.ok) return;
+        const remote = await res.json();
+        if (remote && typeof remote === "object") {
+          if (remote.platformLogo) state.platformLogo = remote.platformLogo;
+          if (Array.isArray(remote.users) && remote.users.length) state.users = remote.users;
+          if (Array.isArray(remote.groups)) state.groups = remote.groups;
+          if (Array.isArray(remote.sessions)) state.sessions = remote.sessions;
+          if (Array.isArray(remote.mails)) state.mails = remote.mails;
+          if (Array.isArray(remote.nameLogs)) state.nameLogs = remote.nameLogs;
+          if (Array.isArray(remote.chatMessages)) state.chatMessages = remote.chatMessages;
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...remote, cloudSyncUrl: state.cloudSyncUrl }));
+          renderAll();
+          if (!silent) showToast("تم جلب أحدث البيانات من السحابة بنجاح 🔄", "success");
+        }
+      } catch (e) {
+        if (!silent) showToast("تعذر الاتصال برابط السحابة حالياً.", "danger");
+      }
+    }
+
     document.getElementById("btnSaveCloudSyncUrl").addEventListener("click", async () => {
       const url = document.getElementById("cloudSyncUrlInput").value.trim();
       if (!url.startsWith("https://")) {
@@ -2767,9 +2846,12 @@ for i in range(1, 4):
       showToast("تم ربط رابط المزامنة السحابية التلقائية ☁️", "success");
     });
 
+    document.getElementById("btnPullCloudSync").addEventListener("click", () => pullFromCloudSync(false));
+
     // Initialize
     (async () => {
       await loadPersistentState();
+      if (state.cloudSyncUrl) await pullFromCloudSync(true);
       populateLanguageSwitcher();
       applyLanguage(state.currentLang);
       renderAll();
