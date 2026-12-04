@@ -374,6 +374,10 @@ for i in range(1, 4):
               <input id="newUserEmail" type="email" required placeholder="omar@novaacademy.edu" class="w-full px-3 py-2 rounded-xl bg-[#080d21] border border-slate-700 text-sm text-white font-mono-code focus:border-cyan-400 focus:outline-none" />
             </div>
             <div>
+              <label class="block text-xs font-bold text-slate-300 mb-1">كلمة المرور (الباسورد)</label>
+              <input id="newUserPassword" type="password" required placeholder="اكتب كلمة المرور للحساب..." class="w-full px-3 py-2 rounded-xl bg-[#080d21] border border-slate-700 text-sm text-white font-mono-code focus:border-cyan-400 focus:outline-none" />
+            </div>
+            <div>
               <label class="block text-xs font-bold text-slate-300 mb-1">نوع الحساب (طالب ولا مشرف؟)</label>
               <div class="grid grid-cols-2 gap-2">
                 <label class="cursor-pointer flex items-center justify-center gap-2 p-2.5 rounded-xl bg-[#080d21] border border-cyan-500/40 text-sm font-bold text-cyan-200">
@@ -397,6 +401,27 @@ for i in range(1, 4):
                 </div>
               </div>
               <div id="newUserVideosChecklist" class="space-y-1.5 max-h-52 overflow-y-auto pr-1"></div>
+            </div>
+
+            <!-- Supervisor Granular Permissions (shown when role = supervisor) -->
+            <div id="supervisorPermissionsBox" class="hidden p-3.5 rounded-xl bg-[#080d21] border border-purple-500/40 space-y-2">
+              <span class="block text-xs font-bold text-purple-300">🛡️ حدد ما يتحكم فيه المشرف وما لا يتحكم فيه:</span>
+              <label class="flex items-center gap-2 text-xs text-slate-200 cursor-pointer">
+                <input type="checkbox" value="manageUsers" class="new-sup-perm-cb accent-purple-400" checked />
+                إنشاء ومسح الإيميلات وصلاحيات الطلاب
+              </label>
+              <label class="flex items-center gap-2 text-xs text-slate-200 cursor-pointer">
+                <input type="checkbox" value="manageGroups" class="new-sup-perm-cb accent-purple-400" checked />
+                إنشاء وحذف المجموعات
+              </label>
+              <label class="flex items-center gap-2 text-xs text-slate-200 cursor-pointer">
+                <input type="checkbox" value="manageSessions" class="new-sup-perm-cb accent-purple-400" checked />
+                إضافة ومسح السيشنات (لايف / مجلدات)
+              </label>
+              <label class="flex items-center gap-2 text-xs text-slate-200 cursor-pointer">
+                <input type="checkbox" value="viewNameLogs" class="new-sup-perm-cb accent-purple-400" checked />
+                عرض ومسح سجل تغيير الأسماء
+              </label>
             </div>
 
             <button type="submit" class="w-full py-2.5 rounded-xl nova-gradient-bg text-white font-bold text-sm shadow-lg">
@@ -812,20 +837,25 @@ for i in range(1, 4):
       }
       document.getElementById("nameLogBadge").textContent = state.nameLogs.length;
 
-      // Admin tabs visibility cue
-      const isStaff = user.role === "amir" || user.role === "supervisor";
-      document.getElementById("adminUsersLockedBanner").classList.toggle("hidden", isStaff);
-      document.getElementById("adminUsersContent").classList.toggle("hidden", !isStaff);
-      document.getElementById("adminSessionsLockedBanner").classList.toggle("hidden", isStaff);
-      document.getElementById("adminSessionsContent").classList.toggle("hidden", !isStaff);
-      document.getElementById("groupsLockedBanner").classList.toggle("hidden", isStaff);
-      document.getElementById("groupsContent").classList.toggle("hidden", !isStaff);
+      // Enforce granular permissions for Amir vs Supervisor vs Student
+      const isAmir = user.role === "amir";
+      const sp = user.supervisorPerms || {};
+      const canUsers = isAmir || (user.role === "supervisor" && sp.manageUsers !== false);
+      const canSessions = isAmir || (user.role === "supervisor" && sp.manageSessions !== false);
+      const canGroups = isAmir || (user.role === "supervisor" && sp.manageGroups !== false);
+      const canLogs = isAmir || (user.role === "supervisor" && sp.viewNameLogs !== false);
+
+      document.getElementById("adminUsersLockedBanner").classList.toggle("hidden", canUsers);
+      document.getElementById("adminUsersContent").classList.toggle("hidden", !canUsers);
+      document.getElementById("adminSessionsLockedBanner").classList.toggle("hidden", canSessions);
+      document.getElementById("adminSessionsContent").classList.toggle("hidden", !canSessions);
+      document.getElementById("groupsLockedBanner").classList.toggle("hidden", canGroups);
+      document.getElementById("groupsContent").classList.toggle("hidden", !canGroups);
+      document.getElementById("btnClearNameLogs").classList.toggle("hidden", !canLogs);
 
       // Platform logo permission: ONLY Amir
-      const isAmir = user.role === "amir";
       document.getElementById("amirLogoControlPanel").classList.toggle("hidden", !isAmir);
       document.getElementById("nonAmirLogoLockedPanel").classList.toggle("hidden", isAmir);
-      document.getElementById("btnClearNameLogs").classList.toggle("hidden", !isStaff);
     }
 
     function renderSessionsGrid() {
@@ -967,6 +997,7 @@ for i in range(1, 4):
             <div class="flex flex-wrap items-center gap-2">
               <span class="text-xs text-cyan-300 bg-cyan-500/10 border border-cyan-500/25 px-2.5 py-1 rounded-lg">${allowedCount}</span>
               ${u.role === "student" ? `<button data-edit-perm="${u.id}" class="edit-perm-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-purple-500/20 hover:bg-purple-500/30 text-purple-200 border border-purple-400/40">تعديل الفيديوهات 🎬</button>` : ""}
+              ${u.role === "supervisor" && getCurrentUser().role === "amir" ? `<button data-edit-sup-perm="${u.id}" class="edit-sup-perm-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 border border-amber-400/40">صلاحيات المشرف 🛡️</button>` : ""}
               ${u.role !== "amir" && u.id !== state.currentUserId ? `<button data-delete-user="${u.id}" class="delete-user-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-rose-500/20 hover:bg-rose-500/30 text-rose-200 border border-rose-400/40">مسح الإيميل 🗑️</button>` : ""}
             </div>
           </div>
@@ -1014,6 +1045,12 @@ for i in range(1, 4):
 
     function renderNameLogs() {
       const list = document.getElementById("nameLogsList");
+      const user = getCurrentUser();
+      const canLogs = user.role === "amir" || (user.role === "supervisor" && (!user.supervisorPerms || user.supervisorPerms.viewNameLogs !== false));
+      if (!canLogs) {
+        list.innerHTML = `<div class="p-6 rounded-xl bg-[#080d21] border border-rose-500/30 text-center text-xs font-bold text-rose-300">🔒 ليس لديك صلاحية عرض سجل تغيير الأسماء.</div>`;
+        return;
+      }
       if (state.nameLogs.length === 0) {
         list.innerHTML = `
           <div class="p-6 rounded-xl bg-[#080d21] border border-dashed border-slate-700 text-center text-xs text-slate-400">
@@ -1713,11 +1750,12 @@ for i in range(1, 4):
       document.getElementById("mailReaderModal").classList.add("hidden");
     });
 
-    // Create User Form (Name, Email, Role, Video Permissions)
+    // Create User Form (Name, Email, Password, Role, Student Videos / Supervisor Permissions)
     document.querySelectorAll('input[name="newUserRole"]').forEach(radio => {
       radio.addEventListener("change", () => {
         const isStudent = document.querySelector('input[name="newUserRole"]:checked').value === "student";
         document.getElementById("studentVideoPermissionsBox").classList.toggle("hidden", !isStudent);
+        document.getElementById("supervisorPermissionsBox").classList.toggle("hidden", isStudent);
       });
     });
 
@@ -1732,8 +1770,9 @@ for i in range(1, 4):
       e.preventDefault();
       const name = document.getElementById("newUserName").value.trim();
       const email = document.getElementById("newUserEmail").value.trim();
+      const password = document.getElementById("newUserPassword").value.trim();
       const role = document.querySelector('input[name="newUserRole"]:checked').value;
-      if (!name || !email) return;
+      if (!name || !email || !password) return;
 
       if (state.users.some(u => u.email.toLowerCase() === email.toLowerCase())) {
         showToast("هذا الإيميل مسجل بالفعل!", "danger");
@@ -1744,18 +1783,29 @@ for i in range(1, 4):
         ? Array.from(document.querySelectorAll(".new-user-video-cb:checked")).map(cb => cb.value)
         : [];
 
+      const supervisorPerms = role === "supervisor"
+        ? {
+            manageUsers: document.querySelector('.new-sup-perm-cb[value="manageUsers"]').checked,
+            manageGroups: document.querySelector('.new-sup-perm-cb[value="manageGroups"]').checked,
+            manageSessions: document.querySelector('.new-sup-perm-cb[value="manageSessions"]').checked,
+            viewNameLogs: document.querySelector('.new-sup-perm-cb[value="viewNameLogs"]').checked
+          }
+        : null;
+
       state.users.push({
         id: "u-" + Date.now(),
         name,
         email,
-        password: "123",
+        password,
         role,
-        allowedSessions
+        allowedSessions,
+        supervisorPerms
       });
 
       e.target.reset();
       document.getElementById("studentVideoPermissionsBox").classList.remove("hidden");
-      showToast(`تم إنشاء حساب ${name} (${role === "student" ? "طالب" : "مشرف"}) بنجاح ✅`, "success");
+      document.getElementById("supervisorPermissionsBox").classList.add("hidden");
+      showToast(`تم إنشاء حساب ${name} (${role === "student" ? "طالب" : "مشرف"}) بكلمة المرور المحددة ✅`, "success");
       renderAll();
     });
 
@@ -1775,6 +1825,29 @@ for i in range(1, 4):
         renderAll();
         return;
       }
+      const supBtn = e.target.closest(".edit-sup-perm-btn");
+      if (supBtn) {
+        const sup = state.users.find(u => u.id === supBtn.dataset.editSupPerm);
+        if (!sup) return;
+        state.editingStudentId = sup.id;
+        const sp = sup.supervisorPerms || { manageUsers: true, manageGroups: true, manageSessions: true, viewNameLogs: true };
+        document.getElementById("editPermStudentLabel").textContent = `صلاحيات المشرف: ${sup.name} (${sup.email})`;
+        const permItems = [
+          { key: "manageUsers", label: "إنشاء ومسح الإيميلات وصلاحيات الطلاب" },
+          { key: "manageGroups", label: "إنشاء وحذف المجموعات" },
+          { key: "manageSessions", label: "إضافة ومسح السيشنات (لايف / مجلدات)" },
+          { key: "viewNameLogs", label: "عرض ومسح سجل تغيير الأسماء" }
+        ];
+        document.getElementById("editPermChecklist").innerHTML = permItems.map(item => `
+          <label class="flex items-center gap-2.5 p-2.5 rounded-xl bg-[#080d21] border border-slate-800 cursor-pointer">
+            <input type="checkbox" value="${item.key}" class="edit-sup-cb accent-amber-400" ${sp[item.key] !== false ? "checked" : ""} />
+            <span class="text-xs font-bold text-white flex-1">${item.label}</span>
+          </label>
+        `).join("");
+        document.getElementById("editPermissionsModal").classList.remove("hidden");
+        return;
+      }
+
       const btn = e.target.closest(".edit-perm-btn");
       if (!btn) return;
       const student = state.users.find(u => u.id === btn.dataset.editPerm);
@@ -1795,11 +1868,23 @@ for i in range(1, 4):
       document.getElementById("editPermissionsModal").classList.add("hidden");
     });
     document.getElementById("btnSaveEditPerm").addEventListener("click", () => {
-      const student = state.users.find(u => u.id === state.editingStudentId);
-      if (!student) return;
-      student.allowedSessions = Array.from(document.querySelectorAll(".edit-perm-cb:checked")).map(cb => cb.value);
+      const targetUser = state.users.find(u => u.id === state.editingStudentId);
+      if (!targetUser) return;
+      if (targetUser.role === "supervisor") {
+        targetUser.supervisorPerms = {
+          manageUsers: document.querySelector('.edit-sup-cb[value="manageUsers"]').checked,
+          manageGroups: document.querySelector('.edit-sup-cb[value="manageGroups"]').checked,
+          manageSessions: document.querySelector('.edit-sup-cb[value="manageSessions"]').checked,
+          viewNameLogs: document.querySelector('.edit-sup-cb[value="viewNameLogs"]').checked
+        };
+        document.getElementById("editPermissionsModal").classList.add("hidden");
+        showToast(`تم تحديث صلاحيات المشرف ${targetUser.name} ✅`, "success");
+        renderAll();
+        return;
+      }
+      targetUser.allowedSessions = Array.from(document.querySelectorAll(".edit-perm-cb:checked")).map(cb => cb.value);
       document.getElementById("editPermissionsModal").classList.add("hidden");
-      showToast(`تم تحديث فيديوهات الطالب ${student.name} ✅`, "success");
+      showToast(`تم تحديث فيديوهات الطالب ${targetUser.name} ✅`, "success");
       renderAll();
     });
 
