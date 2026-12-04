@@ -647,12 +647,23 @@ for i in range(1, 4):
             </label>
           </div>
           <div class="pt-2 border-t border-slate-800 space-y-2">
-            <label class="block text-[11px] font-bold text-slate-300">🔗 رابط المزامنة السحابية التلقائية (اختياري — Firebase Realtime DB JSON URL):</label>
+            <div class="flex items-center justify-between gap-2">
+              <label class="block text-[11px] font-bold text-slate-300">🔗 ربط ذاكرة جوجل السحابية (Google Firebase Realtime DB URL):</label>
+              <span id="cloudSyncStatusBadge" class="text-[10px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-400 font-bold">⚪ غير مربوط</span>
+            </div>
             <div class="flex flex-wrap gap-2">
               <input id="cloudSyncUrlInput" type="url" placeholder="https://your-project.firebaseio.com/nova_academy.json" class="flex-1 min-w-[200px] px-3 py-1.5 rounded-xl bg-[#0e1530] border border-slate-700 text-xs text-white font-mono-code focus:border-cyan-400 focus:outline-none" />
-              <button id="btnSaveCloudSyncUrl" type="button" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold">ربط وحفظ</button>
+              <button id="btnSaveCloudSyncUrl" type="button" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold">ربط ورفع البيانات الآن</button>
               <button id="btnPullCloudSync" type="button" class="px-3 py-1.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-bold">🔄 جلب التحديثات</button>
             </div>
+            <details class="text-[11px] text-slate-400 bg-[#0e1530] rounded-xl p-2.5 border border-slate-800">
+              <summary class="cursor-pointer font-bold text-cyan-300">📖 كيف تحصل على رابط ذاكرة جوجل (Firebase) مجاناً؟</summary>
+              <ol class="list-decimal list-inside mt-2 space-y-1 text-slate-300 leading-relaxed">
+                <li>افتح <span class="font-mono-code text-cyan-300">console.firebase.google.com</span> وأنشئ مشروعاً مجانياً.</li>
+                <li>اختر <strong>Realtime Database</strong> ثم <strong>Create Database</strong>.</li>
+                <li>انسخ رابط القاعدة وأضف في نهايته <span class="font-mono-code text-amber-300">/nova_academy.json</span> وضعه هنا واضغط <strong>ربط ورفع البيانات الآن</strong>.</li>
+              </ol>
+            </details>
           </div>
         </div>
       </div>
@@ -831,6 +842,16 @@ for i in range(1, 4):
       document.getElementById("settingsLogoPreview").src = state.platformLogo;
       const syncInp = document.getElementById("cloudSyncUrlInput");
       if (syncInp && state.cloudSyncUrl && !syncInp.value) syncInp.value = state.cloudSyncUrl;
+      const syncStatus = document.getElementById("cloudSyncStatusBadge");
+      if (syncStatus) {
+        if (state.cloudSyncUrl && state.cloudSyncUrl.startsWith("https://")) {
+          syncStatus.textContent = "🟢 متصل بذاكرة جوجل (Firebase)";
+          syncStatus.className = "text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 font-bold";
+        } else {
+          syncStatus.textContent = "⚪ غير مربوط";
+          syncStatus.className = "text-[10px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-400 font-bold";
+        }
+      }
       syncAppIcons(state.platformLogo);
 
       document.getElementById("currentUserName").textContent = user.name;
@@ -1268,8 +1289,11 @@ for i in range(1, 4):
       renderAll();
     });
 
-    document.getElementById("mandatoryLoginForm").addEventListener("submit", (e) => {
+    document.getElementById("mandatoryLoginForm").addEventListener("submit", async (e) => {
       e.preventDefault();
+      if (state.cloudSyncUrl && state.cloudSyncUrl.startsWith("https://")) {
+        await pullFromCloudSync(true);
+      }
       const email = document.getElementById("loginEmailInput").value.trim().toLowerCase();
       const pass = document.getElementById("loginPasswordInput").value.trim();
       const found = state.users.find(u => u.email.toLowerCase() === email);
@@ -1854,8 +1878,11 @@ for i in range(1, 4):
       document.querySelectorAll(".new-user-video-cb").forEach(cb => cb.checked = false);
     });
 
-    document.getElementById("createUserForm").addEventListener("submit", (e) => {
+    document.getElementById("createUserForm").addEventListener("submit", async (e) => {
       e.preventDefault();
+      if (state.cloudSyncUrl && state.cloudSyncUrl.startsWith("https://")) {
+        await pullFromCloudSync(true);
+      }
       const name = document.getElementById("newUserName").value.trim();
       const email = document.getElementById("newUserEmail").value.trim();
       const password = document.getElementById("newUserPassword").value.trim();
@@ -2846,14 +2873,19 @@ for i in range(1, 4):
     }
 
     document.getElementById("btnSaveCloudSyncUrl").addEventListener("click", async () => {
-      const url = document.getElementById("cloudSyncUrlInput").value.trim();
+      let url = document.getElementById("cloudSyncUrlInput").value.trim();
       if (!url.startsWith("https://")) {
         showToast("أدخل رابط HTTPS صحيح لقاعدة البيانات السحابية.", "danger");
         return;
       }
+      if (!url.endsWith(".json")) {
+        url = url.replace(/\/+$/, "") + "/nova_academy.json";
+        document.getElementById("cloudSyncUrlInput").value = url;
+      }
       state.cloudSyncUrl = url;
       savePersistentState();
-      showToast("تم ربط رابط المزامنة السحابية التلقائية ☁️", "success");
+      renderHeaderAndLogos();
+      showToast("تم ربط ذاكرة جوجل ورفع البيانات الحالية إليها ☁️✅", "success");
     });
 
     document.getElementById("btnPullCloudSync").addEventListener("click", () => pullFromCloudSync(false));
