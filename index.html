@@ -624,6 +624,30 @@ for i in range(1, 4):
           <p class="text-sm font-bold text-rose-300">🔒 عذراً، لا يمكنك تغيير أيقونة المنصة</p>
           <p class="text-xs text-slate-300">هذه الميزة مخصصة لـ <strong>أمير المسؤول فقط</strong>. يمكنك تغيير اسمك الشخصي فقط من الأعلى.</p>
         </div>
+
+        <!-- Cross-Device Account Sync -->
+        <div class="p-4 rounded-xl bg-[#080d21] border border-cyan-500/35 space-y-3">
+          <h4 class="text-sm font-extrabold text-cyan-300">☁️ مزامنة حسابك وبياناتك على أي جهاز آخر</h4>
+          <p class="text-xs text-slate-400 leading-relaxed">
+            احفظ كل ما قمت به على إيميلك (الإيميلات، المجموعات، الفيديوهات، الدردشة، والإعدادات) في ملف مزامنة واحد، ثم استورده على الجهاز الآخر أو اربطه برابط قاعدة بيانات سحابية.
+          </p>
+          <div class="flex flex-wrap gap-2.5">
+            <button id="btnExportSyncFile" type="button" class="px-4 py-2 rounded-xl nova-gradient-bg text-white text-xs font-bold shadow hover:opacity-95 transition">
+              ☁️ تصدير مزامنة حسابي (ملف للجهاز الآخر)
+            </button>
+            <label class="cursor-pointer px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-cyan-200 border border-cyan-500/35 text-xs font-bold transition">
+              📥 استيراد مزامنة على هذا الجهاز
+              <input id="importSyncFileInput" type="file" accept=".json,.novasync" class="hidden" />
+            </label>
+          </div>
+          <div class="pt-2 border-t border-slate-800 space-y-2">
+            <label class="block text-[11px] font-bold text-slate-300">🔗 رابط المزامنة السحابية التلقائية (اختياري — Firebase Realtime DB JSON URL):</label>
+            <div class="flex gap-2">
+              <input id="cloudSyncUrlInput" type="url" placeholder="https://your-project.firebaseio.com/nova_academy.json" class="flex-1 px-3 py-1.5 rounded-xl bg-[#0e1530] border border-slate-700 text-xs text-white font-mono-code focus:border-cyan-400 focus:outline-none" />
+              <button id="btnSaveCloudSyncUrl" type="button" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold">ربط ومزامنة</button>
+            </div>
+          </div>
+        </div>
       </div>
     </section>
   </main>
@@ -721,6 +745,10 @@ for i in range(1, 4):
         <button id="btnLoginDeviceToggle" type="button" class="text-xs font-bold px-3 py-1.5 rounded-xl bg-[#141d40] text-amber-300 border border-amber-400/35 hover:bg-[#1b2754] transition">
           💻 نسخة الكمبيوتر
         </button>
+        <label class="cursor-pointer text-xs font-bold px-3 py-1.5 rounded-xl bg-[#141d40] text-cyan-300 border border-cyan-400/35 hover:bg-[#1b2754] transition">
+          📥 استيراد مزامنة
+          <input id="loginImportSyncInput" type="file" accept=".json,.novasync" class="hidden" />
+        </label>
         <a href="https://wa.me/201021205814" target="_blank" rel="noopener noreferrer"
            class="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-300 hover:text-emerald-200">
           💬 الدعم الفني (واتساب)
@@ -744,6 +772,7 @@ for i in range(1, 4):
         "عند البدء 🚀",
         "اطبع: أهلاً بك في Nova Academy ✨"
       ],
+      cloudSyncUrl: "",
       groups: [],
       chatMessages: [],
       pendingChatFiles: [],
@@ -2539,6 +2568,7 @@ for i in range(1, 4):
     function savePersistentState() {
       try {
         const snapshot = {
+          cloudSyncUrl: state.cloudSyncUrl || "",
           platformLogo: state.platformLogo,
           isLoggedIn: state.isLoggedIn,
           currentUserId: state.currentUserId,
@@ -2551,6 +2581,13 @@ for i in range(1, 4):
           chatMessages: state.chatMessages
         };
         localStorage.setItem(STORAGE_KEY, JSON.stringify(snapshot));
+        if (state.cloudSyncUrl && state.cloudSyncUrl.startsWith("https://")) {
+          fetch(state.cloudSyncUrl, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(snapshot)
+          }).catch(() => {});
+        }
       } catch (e) {}
     }
 
@@ -2559,6 +2596,7 @@ for i in range(1, 4):
         const raw = localStorage.getItem(STORAGE_KEY);
         if (raw) {
           const saved = JSON.parse(raw);
+          if (saved.cloudSyncUrl) state.cloudSyncUrl = saved.cloudSyncUrl;
           if (saved.platformLogo) state.platformLogo = saved.platformLogo;
           if (typeof saved.isLoggedIn === "boolean") state.isLoggedIn = saved.isLoggedIn;
           if (saved.currentUserId) state.currentUserId = saved.currentUserId;
@@ -2602,6 +2640,132 @@ for i in range(1, 4):
         }
       } catch (e) {}
     }
+
+    // Cross-Device Sync Helpers (Export Sync File + Import + Optional Cloud URL)
+    function blobToDataURL(blob) {
+      return new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = () => resolve("");
+        reader.readAsDataURL(blob);
+      });
+    }
+
+    async function dataURLToBlob(dataUrl) {
+      const res = await fetch(dataUrl);
+      return await res.blob();
+    }
+
+    async function exportSyncPackage() {
+      showToast("جاري تجهيز ملف المزامنة الشامل...", "info");
+      const clonedSessions = JSON.parse(JSON.stringify(state.sessions));
+      for (const s of clonedSessions) {
+        if (Array.isArray(s.folderVideos)) {
+          for (const v of s.folderVideos) {
+            if (v.blobKey) {
+              const b = await getBlobFromDB(v.blobKey);
+              if (b) v.dataUrl = await blobToDataURL(b);
+            }
+          }
+        }
+        if (Array.isArray(s.attachments)) {
+          for (const a of s.attachments) {
+            if (a.blobKey) {
+              const b = await getBlobFromDB(a.blobKey);
+              if (b) a.dataUrl = await blobToDataURL(b);
+            }
+          }
+        }
+      }
+      const pkg = {
+        version: 1,
+        exportedAt: new Date().toISOString(),
+        platformLogo: state.platformLogo,
+        cloudSyncUrl: state.cloudSyncUrl || "",
+        currentLang: state.currentLang,
+        users: state.users,
+        groups: state.groups,
+        sessions: clonedSessions,
+        mails: state.mails,
+        nameLogs: state.nameLogs,
+        chatMessages: state.chatMessages
+      };
+      const blob = new Blob([JSON.stringify(pkg)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `nova-academy-sync-${getCurrentUser().email.split("@")[0]}.novasync`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast("تم تنزيل ملف المزامنة بنجاح ☁️ — افتحه على أي جهاز آخر!", "success");
+    }
+
+    async function importSyncPackage(file) {
+      try {
+        const text = await file.text();
+        const pkg = JSON.parse(text);
+        if (pkg.platformLogo) state.platformLogo = pkg.platformLogo;
+        if (pkg.cloudSyncUrl) state.cloudSyncUrl = pkg.cloudSyncUrl;
+        if (pkg.currentLang) state.currentLang = pkg.currentLang;
+        if (Array.isArray(pkg.users) && pkg.users.length) state.users = pkg.users;
+        if (Array.isArray(pkg.groups)) state.groups = pkg.groups;
+        if (Array.isArray(pkg.mails)) state.mails = pkg.mails;
+        if (Array.isArray(pkg.nameLogs)) state.nameLogs = pkg.nameLogs;
+        if (Array.isArray(pkg.chatMessages)) state.chatMessages = pkg.chatMessages;
+        if (Array.isArray(pkg.sessions)) {
+          for (const s of pkg.sessions) {
+            if (Array.isArray(s.folderVideos)) {
+              for (const v of s.folderVideos) {
+                if (v.dataUrl && v.blobKey) {
+                  const b = await dataURLToBlob(v.dataUrl);
+                  await saveBlobToDB(v.blobKey, b);
+                  v.url = URL.createObjectURL(b);
+                  delete v.dataUrl;
+                }
+              }
+            }
+            if (Array.isArray(s.attachments)) {
+              for (const a of s.attachments) {
+                if (a.dataUrl && a.blobKey) {
+                  const b = await dataURLToBlob(a.dataUrl);
+                  await saveBlobToDB(a.blobKey, b);
+                  a.url = URL.createObjectURL(b);
+                  delete a.dataUrl;
+                }
+              }
+            }
+          }
+          state.sessions = pkg.sessions;
+        }
+        savePersistentState();
+        renderAll();
+        showToast("تمت مزامنة جميع بياناتك على هذا الجهاز بنجاح ✅", "success");
+      } catch (err) {
+        showToast("تعذر قراءة ملف المزامنة.", "danger");
+      }
+    }
+
+    document.getElementById("btnExportSyncFile").addEventListener("click", exportSyncPackage);
+    document.getElementById("importSyncFileInput").addEventListener("change", (e) => {
+      if (e.target.files[0]) importSyncPackage(e.target.files[0]);
+      e.target.value = "";
+    });
+    document.getElementById("loginImportSyncInput").addEventListener("change", (e) => {
+      if (e.target.files[0]) importSyncPackage(e.target.files[0]);
+      e.target.value = "";
+    });
+    document.getElementById("btnSaveCloudSyncUrl").addEventListener("click", async () => {
+      const url = document.getElementById("cloudSyncUrlInput").value.trim();
+      if (!url.startsWith("https://")) {
+        showToast("أدخل رابط HTTPS صحيح لقاعدة البيانات السحابية.", "danger");
+        return;
+      }
+      state.cloudSyncUrl = url;
+      savePersistentState();
+      showToast("تم ربط رابط المزامنة السحابية التلقائية ☁️", "success");
+    });
 
     // Initialize
     (async () => {
