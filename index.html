@@ -114,6 +114,12 @@
           </button>
         </div>
 
+        <!-- Top Header Import Sync Button (Shown after Login) -->
+        <button id="btnTopImportSync" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-200 border border-cyan-400/40 text-xs font-bold transition">
+          📥 استيراد المزامنة
+        </button>
+        <input id="topImportSyncFileInput" type="file" accept=".json,.novasync" class="hidden" />
+
         <!-- Top Floating Mail Box -->
         <div class="relative">
           <button id="headerMailBoxBtn" type="button" class="relative inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#141d40] hover:bg-[#1b2754] border border-purple-500/35 text-xs font-bold text-white transition">
@@ -746,10 +752,7 @@ for i in range(1, 4):
         <button id="btnLoginDeviceToggle" type="button" class="text-xs font-bold px-3 py-1.5 rounded-xl bg-[#141d40] text-amber-300 border border-amber-400/35 hover:bg-[#1b2754] transition">
           💻 نسخة الكمبيوتر
         </button>
-        <label class="cursor-pointer text-xs font-bold px-3 py-1.5 rounded-xl bg-[#141d40] text-cyan-300 border border-cyan-400/35 hover:bg-[#1b2754] transition">
-          📥 استيراد مزامنة
-          <input id="loginImportSyncInput" type="file" accept=".json,.novasync" class="hidden" />
-        </label>
+
         <a href="https://wa.me/201021205814" target="_blank" rel="noopener noreferrer"
            class="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-300 hover:text-emerald-200">
           💬 الدعم الفني (واتساب)
@@ -2808,7 +2811,14 @@ for i in range(1, 4):
       if (e.target.files[0]) importSyncPackage(e.target.files[0]);
       e.target.value = "";
     });
-    document.getElementById("loginImportSyncInput").addEventListener("change", (e) => {
+    document.getElementById("btnTopImportSync").addEventListener("click", async () => {
+      if (state.cloudSyncUrl && state.cloudSyncUrl.startsWith("https://")) {
+        await pullFromCloudSync(false);
+      } else {
+        document.getElementById("topImportSyncFileInput").click();
+      }
+    });
+    document.getElementById("topImportSyncFileInput").addEventListener("change", (e) => {
       if (e.target.files[0]) importSyncPackage(e.target.files[0]);
       e.target.value = "";
     });
