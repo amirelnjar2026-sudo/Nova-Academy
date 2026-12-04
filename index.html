@@ -114,6 +114,21 @@
           </button>
         </div>
 
+        <!-- Top Floating Mail Box -->
+        <div class="relative">
+          <button id="headerMailBoxBtn" type="button" class="relative inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#141d40] hover:bg-[#1b2754] border border-purple-500/35 text-xs font-bold text-white transition">
+            📬 صندوق البريد
+            <span id="headerMailBadge" class="px-1.5 py-0.5 text-[10px] rounded-full bg-rose-500 text-white font-bold">0</span>
+          </button>
+          <div id="headerMailDropdown" class="hidden absolute left-0 mt-2 w-80 sm:w-96 glass-card rounded-2xl border border-cyan-400/40 shadow-2xl p-4 space-y-3 z-50">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+              <span class="text-xs font-extrabold text-white">📬 صندوق البريد السريع</span>
+              <span class="text-[10px] text-rose-300">يُمسح عند الفتح 🔥</span>
+            </div>
+            <div id="headerMailDropdownList" class="space-y-2 max-h-64 overflow-y-auto"></div>
+          </div>
+        </div>
+
         <select id="languageSwitcher" aria-label="اختيار اللغة" class="text-xs bg-[#141d40] text-cyan-200 border border-cyan-500/30 rounded-xl px-2.5 py-2 focus:outline-none focus:border-cyan-400 font-bold">
         </select>
 
@@ -131,6 +146,9 @@
       <button data-tab="mail" class="nav-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold text-slate-300 hover:bg-slate-800/60 border border-transparent transition flex items-center gap-1.5">
         <span data-i18n="tabMail">✉️ البريد</span>
         <span id="mailUnreadBadge" class="px-1.5 py-0.5 text-[10px] rounded-full bg-rose-500 text-white font-bold">0</span>
+      </button>
+      <button data-tab="chat" id="tabBtnChat" class="nav-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold text-slate-300 hover:bg-slate-800/60 border border-transparent transition flex items-center gap-1.5">
+        <span>💬 الدردشة</span>
       </button>
       <button data-tab="admin-users" id="tabBtnAdminUsers" class="nav-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold text-slate-300 hover:bg-slate-800/60 border border-transparent transition flex items-center gap-1.5">
         <span data-i18n="tabUsers">👥 إنشاء إيميل وصلاحيات الطلاب</span>
@@ -268,8 +286,8 @@ for i in range(1, 4):
               <select id="mailToSelect" required class="w-full px-3 py-2 rounded-xl bg-[#080d21] border border-slate-700 text-sm text-white focus:border-cyan-400 focus:outline-none"></select>
             </div>
             <div>
-              <label class="block text-xs font-bold text-slate-300 mb-1">عنوان الرسالة</label>
-              <input id="mailSubjectInput" type="text" required placeholder="مثال: موعد سيشن Python القادمة" class="w-full px-3 py-2 rounded-xl bg-[#080d21] border border-slate-700 text-sm text-white focus:border-cyan-400 focus:outline-none" />
+              <label class="block text-xs font-bold text-slate-300 mb-1">عنوان الرسالة (اختياري)</label>
+              <input id="mailSubjectInput" type="text" placeholder="اختياري — يمكنك تركه فارغاً" class="w-full px-3 py-2 rounded-xl bg-[#080d21] border border-slate-700 text-sm text-white focus:border-cyan-400 focus:outline-none" />
             </div>
             <div>
               <label class="block text-xs font-bold text-slate-300 mb-1">نص الرسالة</label>
@@ -291,6 +309,43 @@ for i in range(1, 4):
           </div>
           <div id="inboxList" class="space-y-3"></div>
         </div>
+      </div>
+    </section>
+
+    <!-- TAB: CHAT (TEXT + IMAGES + PDF + VIDEOS) -->
+    <section id="view-chat" class="tab-view hidden space-y-4">
+      <div class="glass-card rounded-2xl p-5 flex flex-col h-[70vh] min-h-[460px]">
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-800">
+          <div>
+            <h3 class="text-lg font-extrabold text-white">💬 دردشة Nova Academy</h3>
+            <p class="text-xs text-slate-400">يمكنك إرسال نصوص، صور، ملفات PDF، وفيديوهات مباشرة في الدردشة</p>
+          </div>
+          <span class="text-xs px-3 py-1 rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 font-bold">نص • صورة • PDF • فيديو</span>
+        </div>
+
+        <div id="chatMessagesFeed" class="flex-1 overflow-y-auto py-4 space-y-3 pr-1"></div>
+
+        <form id="chatSendForm" class="pt-3 border-t border-slate-800 space-y-2.5">
+          <div id="chatAttachmentPreview" class="hidden flex flex-wrap gap-2"></div>
+          <div class="flex flex-wrap items-center gap-2">
+            <label class="cursor-pointer px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-cyan-300 text-xs font-bold border border-cyan-500/30 transition">
+              🖼️ صورة
+              <input id="chatImgInput" type="file" accept="image/*" multiple class="hidden" />
+            </label>
+            <label class="cursor-pointer px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-rose-300 text-xs font-bold border border-rose-500/30 transition">
+              📄 PDF
+              <input id="chatPdfInput" type="file" accept=".pdf,application/pdf" multiple class="hidden" />
+            </label>
+            <label class="cursor-pointer px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-purple-300 text-xs font-bold border border-purple-500/30 transition">
+              🎬 فيديو
+              <input id="chatVideoInput" type="file" accept="video/*" multiple class="hidden" />
+            </label>
+            <input id="chatTextInput" type="text" placeholder="اكتب رسالتك هنا..." class="flex-1 min-w-[200px] px-3.5 py-2 rounded-xl bg-[#080d21] border border-slate-700 text-sm text-white focus:border-cyan-400 focus:outline-none" />
+            <button type="submit" class="px-5 py-2 rounded-xl nova-gradient-bg text-white font-bold text-sm shadow">
+              إرسال 📤
+            </button>
+          </div>
+        </form>
       </div>
     </section>
 
@@ -463,6 +518,12 @@ for i in range(1, 4):
               <label class="block text-xs font-bold text-cyan-200">📂 ادخل على الملفات واختر المجلد كامل من جهازك</label>
               <input id="newSessionVideoFile" type="file" webkitdirectory directory multiple accept="video/*" class="w-full text-xs text-slate-300 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-cyan-500/20 file:text-cyan-200 hover:file:bg-cyan-500/30" />
               <p id="selectedVideoFileName" class="text-[11px] text-slate-300">لم يتم اختيار مجلد بعد — اختر المجلد كامل ليتم تحميل جميع الفيديوهات بداخله.</p>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-300 mb-1">📎 ملحقات مع الفيديو/السيشن (صور أو PDF — اختياري)</label>
+              <input id="newSessionAttachments" type="file" accept="image/*,.pdf,application/pdf" multiple class="w-full text-xs text-slate-300 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-purple-500/20 file:text-purple-200 hover:file:bg-purple-500/30" />
+              <p id="selectedAttachmentsLabel" class="text-[11px] text-slate-400 mt-1">يمكنك إرفاق صور شرح أو ملخصات PDF مع الفيديو.</p>
             </div>
 
             <div>
@@ -673,6 +734,9 @@ for i in range(1, 4):
         "اطبع: أهلاً بك في Nova Academy ✨"
       ],
       groups: [],
+      chatMessages: [],
+      pendingChatFiles: [],
+      pendingSessionAttachments: [],
       users: [
         {
           id: "u-amir",
@@ -740,10 +804,26 @@ for i in range(1, 4):
         loginOverlay.classList.toggle("flex", !state.isLoggedIn);
       }
 
-      // Mail badge for current user
+      // Mail badge & Top Mail Box for current user
       const myMails = state.mails.filter(m => m.toUserId === user.id);
       document.getElementById("mailUnreadBadge").textContent = myMails.length;
       document.getElementById("inboxCountText").textContent = myMails.length;
+      const hBadge = document.getElementById("headerMailBadge");
+      if (hBadge) hBadge.textContent = myMails.length;
+      const hList = document.getElementById("headerMailDropdownList");
+      if (hList) {
+        hList.innerHTML = myMails.length
+          ? myMails.map(m => `
+            <button type="button" data-open-mail="${m.id}" class="open-mail-btn w-full text-right p-2.5 rounded-xl bg-[#080d21] hover:bg-[#141d40] border border-purple-500/25 transition block space-y-1">
+              <div class="flex items-center justify-between text-[10px]">
+                <span class="text-cyan-300 font-bold">${m.fromName}</span>
+                <span class="text-slate-500">${m.time}</span>
+              </div>
+              <div class="text-xs font-extrabold text-white truncate">${m.subject}</div>
+            </button>
+          `).join("")
+          : `<p class="text-xs text-slate-400 text-center py-4">صندوق البريد فارغ 📭</p>`;
+      }
       document.getElementById("nameLogBadge").textContent = state.nameLogs.length;
 
       // Admin tabs visibility cue
@@ -811,7 +891,7 @@ for i in range(1, 4):
               <p class="text-xs text-slate-400 leading-relaxed">${s.description || "سيشن تدريبية تفاعلية ضمن مسارات Nova Academy."}</p>
             </div>
             <div class="pt-2 border-t border-slate-800/80 flex items-center justify-between gap-2">
-              <span class="text-[11px] text-slate-400 truncate">${s.mode === "live" ? "غرفة البث المباشر" : (s.videoFileName || "فيديو من الجهاز")}</span>
+              <span class="text-[11px] text-slate-400 truncate">${s.mode === "live" ? "غرفة البث المباشر" : (s.videoFileName || "فيديو من الجهاز")}${s.attachments && s.attachments.length ? ` • 📎 ${s.attachments.length} مرفق` : ""}</span>
               <button data-open-session="${s.id}" class="open-session-btn px-4 py-2 rounded-xl text-xs font-bold nova-gradient-bg text-white shadow hover:opacity-95 shrink-0">
                 ${s.mode === "live" ? "دخول اللايف 🔴" : "تشغيل الفيديو ▶"}
               </button>
@@ -934,6 +1014,9 @@ for i in range(1, 4):
                 📁 اختيار مجلد كامل
                 <input type="file" webkitdirectory directory multiple accept="video/*" data-upload-for="${s.id}" class="replace-video-input hidden" />
               </label>
+              <button data-delete-session="${s.id}" class="delete-session-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-rose-600/25 hover:bg-rose-600/40 text-rose-200 border border-rose-500/40 transition">
+                🗑️ ${s.mode === "live" ? "مسح اللايف" : "مسح الملف"}
+              </button>
             </div>
           </div>
           <div class="text-[11px] text-slate-400 flex items-center justify-between">
@@ -1031,15 +1114,77 @@ for i in range(1, 4):
       }).join("");
     }
 
+    function renderSessionAttachmentsHTML(session) {
+      if (!session.attachments || !session.attachments.length) return "";
+      return `
+        <div class="pt-3 border-t border-slate-800 space-y-2">
+          <p class="text-xs font-bold text-purple-300">📎 الملحقات المرفقة (${session.attachments.length}):</p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            ${session.attachments.map(att => att.kind === "image"
+              ? `<a href="${att.url}" target="_blank" class="flex items-center gap-2 p-2 rounded-xl bg-[#080d21] border border-cyan-500/30 hover:border-cyan-400">
+                   <img src="${att.url}" alt="${att.name}" class="w-12 h-12 rounded-lg object-cover shrink-0" />
+                   <span class="text-xs text-cyan-200 font-bold truncate">🖼️ ${att.name}</span>
+                 </a>`
+              : `<a href="${att.url}" target="_blank" download="${att.name}" class="flex items-center gap-2 p-3 rounded-xl bg-[#080d21] border border-rose-500/30 hover:border-rose-400 text-xs font-bold text-rose-200 truncate">
+                   📄 فتح / تحميل PDF: ${att.name}
+                 </a>`
+            ).join("")}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderChat() {
+      const feed = document.getElementById("chatMessagesFeed");
+      if (!feed) return;
+      if (!state.chatMessages.length) {
+        feed.innerHTML = `<div class="p-8 text-center text-xs text-slate-500">لا توجد رسائل في الدردشة بعد. أرسل نصاً أو صورة أو PDF أو فيديو للبدء!</div>`;
+        return;
+      }
+      const me = getCurrentUser();
+      feed.innerHTML = state.chatMessages.map(msg => {
+        const isMe = msg.senderId === me.id;
+        return `
+          <div class="flex flex-col ${isMe ? "items-start" : "items-end"}">
+            <div class="max-w-[85%] sm:max-w-[70%] rounded-2xl p-3.5 space-y-2 border ${isMe ? "bg-[#141d40] border-cyan-500/35" : "bg-[#080d21] border-purple-500/30"}">
+              <div class="flex items-center justify-between gap-3 text-[11px]">
+                <span class="font-extrabold text-cyan-300">${msg.senderName}</span>
+                <span class="text-slate-500">${msg.time}</span>
+              </div>
+              ${msg.text ? `<p class="text-sm text-white whitespace-pre-wrap">${msg.text}</p>` : ""}
+              ${msg.linkedMailId ? (() => {
+                const stillInMail = state.mails.some(m => m.id === msg.linkedMailId);
+                return stillInMail
+                  ? `<button type="button" data-open-mail="${msg.linkedMailId}" class="open-mail-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-rose-500/20 hover:bg-rose-500/30 text-rose-200 border border-rose-500/40 transition">✉️ فتح الرسالة (سيتم مسحها من البريد)</button>`
+                  : `<span class="inline-block text-[11px] text-amber-300/90 bg-amber-500/10 border border-amber-500/25 px-2.5 py-1 rounded-lg">🔥 تم فتح هذه الرسالة ومسحها من البريد</span>`;
+              })() : ""}
+              ${msg.files.map(f => {
+                if (f.kind === "image") {
+                  return `<a href="${f.url}" target="_blank" class="block"><img src="${f.url}" alt="${f.name}" class="max-h-56 rounded-xl border border-slate-700 object-contain" /></a>`;
+                }
+                if (f.kind === "video") {
+                  return `<video controls src="${f.url}" class="w-full max-h-56 rounded-xl bg-black border border-slate-700"></video>`;
+                }
+                return `<a href="${f.url}" target="_blank" download="${f.name}" class="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-rose-500/15 border border-rose-500/35 text-xs font-bold text-rose-200 hover:bg-rose-500/25">📄 ${f.name} (فتح / تحميل PDF)</a>`;
+              }).join("")}
+            </div>
+          </div>
+        `;
+      }).join("");
+      feed.scrollTop = feed.scrollHeight;
+    }
+
     function renderAll() {
       renderHeaderAndLogos();
       renderSessionsGrid();
       renderMailView();
+      renderChat();
       renderAdminUsers();
       renderGroups();
       renderAdminSessions();
       renderNameLogs();
       renderBlocksLab();
+      savePersistentState();
     }
 
     // Tab switching
@@ -1124,10 +1269,10 @@ for i in range(1, 4):
       } else if (session.folderVideos && session.folderVideos.length > 0) {
         const firstVid = session.folderVideos[0];
         body.innerHTML = `
-          <video id="activeFolderVideoPlayer" controls autoplay class="w-full rounded-xl bg-black max-h-[360px] border border-slate-700" src="${firstVid.url}"></video>
+          <video id="activeFolderVideoPlayer" controls autoplay class="w-full rounded-xl bg-black max-h-[340px] border border-slate-700" src="${firstVid.url}"></video>
           <div class="space-y-2">
             <p class="text-xs font-bold text-emerald-300">📂 فيديوهات المجلد (${session.folderVideos.length}):</p>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-40 overflow-y-auto">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-36 overflow-y-auto">
               ${session.folderVideos.map((v, i) => `
                 <button type="button" data-play-url="${v.url}" class="folder-vid-item text-right px-3 py-2 rounded-xl text-xs font-bold bg-[#080d21] hover:bg-[#141d40] border border-cyan-500/30 text-cyan-100 truncate">
                   ${i + 1}. ▶ ${v.name}
@@ -1135,6 +1280,7 @@ for i in range(1, 4):
               `).join("")}
             </div>
           </div>
+          ${renderSessionAttachmentsHTML(session)}
         `;
         body.querySelectorAll(".folder-vid-item").forEach(vBtn => {
           vBtn.addEventListener("click", () => {
@@ -1149,6 +1295,7 @@ for i in range(1, 4):
             <h4 class="text-base font-bold text-white">${session.title}</h4>
             <p class="text-xs text-slate-400">لم يتم العثور على ملفات فيديو داخل هذا المجلد بعد.</p>
           </div>
+          ${renderSessionAttachmentsHTML(session)}
         `;
       }
       document.getElementById("sessionPlayerModal").classList.remove("hidden");
@@ -1365,9 +1512,12 @@ for i in range(1, 4):
         const durationStr = formatRecTime(liveMediaState.secondsElapsed);
         const finalizeUpload = (blobUrl) => {
           const recId = "s-rec-" + Date.now();
-          const folderVideos = blobUrl
-            ? [{ name: `تسجيل_${activeSess.title}.webm`, url: blobUrl }]
-            : [];
+          let folderVideos = [];
+          if (blobUrl && liveMediaState.lastBlob) {
+            const blobKey = `rec_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+            saveBlobToDB(blobKey, liveMediaState.lastBlob);
+            folderVideos = [{ name: `تسجيل_${activeSess.title}.webm`, blobKey, url: blobUrl }];
+          }
           state.sessions.push({
             id: recId,
             title: `تسجيل لايف: ${activeSess.title}`,
@@ -1392,6 +1542,7 @@ for i in range(1, 4):
         if (liveMediaState.recorder && liveMediaState.recorder.state !== "inactive") {
           liveMediaState.recorder.onstop = () => {
             const blob = new Blob(liveMediaState.recordedChunks, { type: "video/webm" });
+            liveMediaState.lastBlob = blob.size > 0 ? blob : null;
             const url = blob.size > 0 ? URL.createObjectURL(blob) : "";
             finalizeUpload(url);
           };
@@ -1491,33 +1642,46 @@ for i in range(1, 4):
       e.preventDefault();
       const sender = getCurrentUser();
       const toUserId = document.getElementById("mailToSelect").value;
-      const subject = document.getElementById("mailSubjectInput").value.trim();
+      const rawSubject = document.getElementById("mailSubjectInput").value.trim();
       const body = document.getElementById("mailBodyInput").value.trim();
-      if (!subject || !body) return;
+      if (!body) return;
+      const subject = rawSubject || "رسالة بدون عنوان";
 
       const now = new Date().toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" });
-      state.mails.unshift({
-        id: "m-" + Date.now(),
+      const newMailId = "m-" + Date.now();
+      const recipient = state.users.find(u => u.id === toUserId);
+      const mailObj = {
+        id: newMailId,
         toUserId,
         fromName: `${sender.name} (${roleLabel(sender.role).text})`,
         subject,
         body,
         time: `الآن • ${now}`
+      };
+      state.mails.unshift(mailObj);
+
+      // Mirror sent mail into Chat so it can be opened from Chat too
+      state.chatMessages.push({
+        id: "c-mail-" + Date.now(),
+        senderId: sender.id,
+        senderName: `${sender.name} (${roleLabel(sender.role).text})`,
+        text: `✉️ رسالة بريد جديدة إلى ${recipient ? recipient.name : ""}: ${subject}`,
+        linkedMailId: newMailId,
+        linkedMailSnapshot: { ...mailObj },
+        files: [],
+        time: now
       });
       e.target.reset();
       showToast("تم إرسال الرسالة بنجاح ✉️", "success");
       renderAll();
     });
 
-    document.getElementById("inboxList").addEventListener("click", (e) => {
-      const btn = e.target.closest(".open-mail-btn");
-      if (!btn) return;
-      const mailId = btn.dataset.openMail;
+    function openAndDeleteMail(mailId) {
       const idx = state.mails.findIndex(m => m.id === mailId);
       if (idx === -1) return;
 
       const mail = state.mails[idx];
-      // AUTO-DELETE IMMEDIATELY UPON OPENING
+      // AUTO-DELETE IMMEDIATELY UPON OPENING (from Mail Box, Mail Tab, or Chat)
       state.mails.splice(idx, 1);
 
       document.getElementById("readerSubject").textContent = mail.subject;
@@ -1525,9 +1689,38 @@ for i in range(1, 4):
       document.getElementById("readerTime").textContent = mail.time;
       document.getElementById("readerBody").textContent = mail.body;
       document.getElementById("mailReaderModal").classList.remove("hidden");
+      document.getElementById("headerMailDropdown").classList.add("hidden");
 
       showToast("تم فتح الرسالة ومسحها من البريد تلقائياً 🔥", "warn");
       renderAll();
+    }
+
+    document.getElementById("headerMailBoxBtn").addEventListener("click", (e) => {
+      e.stopPropagation();
+      document.getElementById("headerMailDropdown").classList.toggle("hidden");
+    });
+
+    document.addEventListener("click", (e) => {
+      const dd = document.getElementById("headerMailDropdown");
+      const btn = document.getElementById("headerMailBoxBtn");
+      if (dd && btn && !dd.contains(e.target) && !btn.contains(e.target)) {
+        dd.classList.add("hidden");
+      }
+    });
+
+    document.getElementById("headerMailDropdownList").addEventListener("click", (e) => {
+      const btn = e.target.closest(".open-mail-btn");
+      if (btn) openAndDeleteMail(btn.dataset.openMail);
+    });
+
+    document.getElementById("inboxList").addEventListener("click", (e) => {
+      const btn = e.target.closest(".open-mail-btn");
+      if (btn) openAndDeleteMail(btn.dataset.openMail);
+    });
+
+    document.getElementById("chatMessagesFeed").addEventListener("click", (e) => {
+      const btn = e.target.closest(".open-mail-btn");
+      if (btn) openAndDeleteMail(btn.dataset.openMail);
     });
 
     document.getElementById("btnCloseMailModal").addEventListener("click", () => {
@@ -1639,10 +1832,15 @@ for i in range(1, 4):
       const files = Array.from(e.target.files || []).filter(f =>
         f.type.startsWith("video/") || /\.(mp4|webm|mov|mkv|avi)$/i.test(f.name)
       );
-      state.pendingFolderVideos = files.map(f => ({
-        name: f.webkitRelativePath || f.name,
-        url: URL.createObjectURL(f)
-      }));
+      state.pendingFolderVideos = files.map((f, idx) => {
+        const blobKey = `vid_${Date.now()}_${idx}_${Math.random().toString(36).slice(2, 7)}`;
+        saveBlobToDB(blobKey, f);
+        return {
+          name: f.webkitRelativePath || f.name,
+          blobKey,
+          url: URL.createObjectURL(f)
+        };
+      });
       document.getElementById("selectedVideoFileName").textContent = state.pendingFolderVideos.length
         ? `تم اختيار المجلد كامل (${state.pendingFolderVideos.length} فيديو جاهز للتشغيل)`
         : "لم يتم العثور على فيديوهات في المجلد المختار.";
@@ -1667,10 +1865,14 @@ for i in range(1, 4):
         mode,
         schedule: mode === "live" ? schedule : "",
         folderVideos,
+        attachments: [...state.pendingSessionAttachments],
         videoFileName: folderVideos.length ? `${folderVideos.length} فيديو` : "مجلد من الجهاز",
         liveUrl: liveUrl || "https://live.novaacademy.edu/room",
         description: desc || (mode === "live" ? "سيشن بث مباشر على Nova Academy." : "مجلد فيديوهات تعليمية من الجهاز.")
       });
+      state.pendingSessionAttachments = [];
+      const attLabel = document.getElementById("selectedAttachmentsLabel");
+      if (attLabel) attLabel.textContent = "يمكنك إرفاق صور شرح أو ملخصات PDF مع الفيديو.";
 
       if (mode === "live") {
         const selectedStudentIds = new Set(Array.from(document.querySelectorAll(".live-student-cb:checked")).map(cb => cb.value));
@@ -1697,6 +1899,22 @@ for i in range(1, 4):
     });
 
     document.getElementById("adminSessionsList").addEventListener("click", (e) => {
+      const delBtn = e.target.closest(".delete-session-btn");
+      if (delBtn) {
+        const sid = delBtn.dataset.deleteSession;
+        const target = state.sessions.find(x => x.id === sid);
+        if (!target) return;
+        if (target.folderVideos) target.folderVideos.forEach(v => v.blobKey && deleteBlobFromDB(v.blobKey));
+        if (target.attachments) target.attachments.forEach(a => a.blobKey && deleteBlobFromDB(a.blobKey));
+        state.sessions = state.sessions.filter(x => x.id !== sid);
+        state.users.forEach(u => {
+          if (u.allowedSessions) u.allowedSessions = u.allowedSessions.filter(id => id !== sid);
+        });
+        savePersistentState();
+        showToast(`تم مسح "${target.title}" نهائياً 🗑️`, "warn");
+        renderAll();
+        return;
+      }
       const btn = e.target.closest(".set-session-mode-btn");
       if (!btn) return;
       const [id, mode] = btn.dataset.setMode.split(":");
@@ -1716,7 +1934,11 @@ for i in range(1, 4):
       const s = state.sessions.find(x => x.id === input.dataset.uploadFor);
       if (!s) return;
       s.mode = "video";
-      s.folderVideos = files.map(f => ({ name: f.webkitRelativePath || f.name, url: URL.createObjectURL(f) }));
+      s.folderVideos = files.map((f, idx) => {
+        const blobKey = `vid_${Date.now()}_${idx}_${Math.random().toString(36).slice(2, 7)}`;
+        saveBlobToDB(blobKey, f);
+        return { name: f.webkitRelativePath || f.name, blobKey, url: URL.createObjectURL(f) };
+      });
       s.videoFileName = `${s.folderVideos.length} فيديو`;
       showToast(`تم تحميل المجلد (${s.folderVideos.length} فيديو) إلى "${s.title}" ✅`, "success");
       renderAll();
@@ -1765,9 +1987,13 @@ for i in range(1, 4):
       }
       const file = e.target.files[0];
       if (!file) return;
-      state.platformLogo = URL.createObjectURL(file);
-      showToast("تم تحديث أيقونة منصة Nova Academy بنجاح ✅", "success");
-      renderAll();
+      const reader = new FileReader();
+      reader.onload = () => {
+        state.platformLogo = reader.result;
+        showToast("تم تحديث أيقونة منصة Nova Academy بنجاح ✅", "success");
+        renderAll();
+      };
+      reader.readAsDataURL(file);
     });
 
     document.getElementById("btnResetOriginalLogo").addEventListener("click", () => {
@@ -2033,6 +2259,96 @@ for i in range(1, 4):
       renderAll();
     });
 
+    // Session Attachments Listener (Images & PDFs)
+    document.getElementById("newSessionAttachments").addEventListener("change", (e) => {
+      const files = Array.from(e.target.files || []);
+      state.pendingSessionAttachments = files.map((f, idx) => {
+        const blobKey = `att_${Date.now()}_${idx}_${Math.random().toString(36).slice(2, 7)}`;
+        saveBlobToDB(blobKey, f);
+        return {
+          name: f.name,
+          kind: f.type.startsWith("image/") ? "image" : "pdf",
+          blobKey,
+          url: URL.createObjectURL(f)
+        };
+      });
+      document.getElementById("selectedAttachmentsLabel").textContent = state.pendingSessionAttachments.length
+        ? `تم إرفاق ${state.pendingSessionAttachments.length} ملف (صور/PDF) مع السيشن.`
+        : "يمكنك إرفاق صور شرح أو ملخصات PDF مع الفيديو.";
+    });
+
+    // Chat File & Send Handlers (Text, Image, PDF, Video)
+    function addPendingChatFiles(fileList, kind) {
+      const files = Array.from(fileList || []);
+      files.forEach((f, idx) => {
+        const blobKey = `chat_${Date.now()}_${idx}_${Math.random().toString(36).slice(2, 7)}`;
+        saveBlobToDB(blobKey, f);
+        state.pendingChatFiles.push({
+          name: f.name,
+          kind,
+          blobKey,
+          url: URL.createObjectURL(f)
+        });
+      });
+      renderPendingChatPreview();
+    }
+
+    function renderPendingChatPreview() {
+      const box = document.getElementById("chatAttachmentPreview");
+      if (!state.pendingChatFiles.length) {
+        box.classList.add("hidden");
+        box.innerHTML = "";
+        return;
+      }
+      box.classList.remove("hidden");
+      box.innerHTML = state.pendingChatFiles.map((f, idx) => `
+        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#080d21] border border-cyan-500/35 text-[11px] text-cyan-200 font-bold">
+          ${f.kind === "image" ? "🖼️" : f.kind === "video" ? "🎬" : "📄"} ${f.name}
+          <button type="button" data-rm-chat-file="${idx}" class="rm-chat-file text-rose-400 hover:text-rose-300">✕</button>
+        </span>
+      `).join("");
+    }
+
+    document.getElementById("chatAttachmentPreview").addEventListener("click", (e) => {
+      const btn = e.target.closest(".rm-chat-file");
+      if (!btn) return;
+      state.pendingChatFiles.splice(Number(btn.dataset.rmChatFile), 1);
+      renderPendingChatPreview();
+    });
+
+    document.getElementById("chatImgInput").addEventListener("change", (e) => {
+      addPendingChatFiles(e.target.files, "image");
+      e.target.value = "";
+    });
+    document.getElementById("chatPdfInput").addEventListener("change", (e) => {
+      addPendingChatFiles(e.target.files, "pdf");
+      e.target.value = "";
+    });
+    document.getElementById("chatVideoInput").addEventListener("change", (e) => {
+      addPendingChatFiles(e.target.files, "video");
+      e.target.value = "";
+    });
+
+    document.getElementById("chatSendForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const text = document.getElementById("chatTextInput").value.trim();
+      if (!text && !state.pendingChatFiles.length) return;
+      const me = getCurrentUser();
+      const now = new Date().toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" });
+      state.chatMessages.push({
+        id: "c-" + Date.now(),
+        senderId: me.id,
+        senderName: `${me.name} (${roleLabel(me.role).text})`,
+        text,
+        files: [...state.pendingChatFiles],
+        time: now
+      });
+      document.getElementById("chatTextInput").value = "";
+      state.pendingChatFiles = [];
+      renderPendingChatPreview();
+      renderChat();
+    });
+
     // Sync Favicon & Installable App Manifest Icon
     let lastManifestUrl = null;
     function syncAppIcons(logoSrc) {
@@ -2063,10 +2379,128 @@ for i in range(1, 4):
       } catch (e) {}
     }
 
+    // Persistent Storage (localStorage + IndexedDB for Videos/Files)
+    const STORAGE_KEY = "nova_academy_state_v1";
+    const IDB_NAME = "nova_academy_files_db";
+    const IDB_STORE = "blobs";
+
+    function openFilesDB() {
+      return new Promise((resolve, reject) => {
+        try {
+          const req = indexedDB.open(IDB_NAME, 1);
+          req.onupgradeneeded = () => {
+            const db = req.result;
+            if (!db.objectStoreNames.contains(IDB_STORE)) db.createObjectStore(IDB_STORE);
+          };
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error);
+        } catch (e) { reject(e); }
+      });
+    }
+
+    async function saveBlobToDB(key, blob) {
+      try {
+        const db = await openFilesDB();
+        const tx = db.transaction(IDB_STORE, "readwrite");
+        tx.objectStore(IDB_STORE).put(blob, key);
+      } catch (e) {}
+    }
+
+    async function getBlobFromDB(key) {
+      try {
+        const db = await openFilesDB();
+        return await new Promise((resolve) => {
+          const tx = db.transaction(IDB_STORE, "readonly");
+          const req = tx.objectStore(IDB_STORE).get(key);
+          req.onsuccess = () => resolve(req.result || null);
+          req.onerror = () => resolve(null);
+        });
+      } catch (e) { return null; }
+    }
+
+    async function deleteBlobFromDB(key) {
+      try {
+        const db = await openFilesDB();
+        const tx = db.transaction(IDB_STORE, "readwrite");
+        tx.objectStore(IDB_STORE).delete(key);
+      } catch (e) {}
+    }
+
+    function savePersistentState() {
+      try {
+        const snapshot = {
+          platformLogo: state.platformLogo,
+          isLoggedIn: state.isLoggedIn,
+          currentUserId: state.currentUserId,
+          currentLang: state.currentLang,
+          users: state.users,
+          groups: state.groups,
+          sessions: state.sessions,
+          mails: state.mails,
+          nameLogs: state.nameLogs,
+          chatMessages: state.chatMessages
+        };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(snapshot));
+      } catch (e) {}
+    }
+
+    async function loadPersistentState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const saved = JSON.parse(raw);
+          if (saved.platformLogo) state.platformLogo = saved.platformLogo;
+          if (typeof saved.isLoggedIn === "boolean") state.isLoggedIn = saved.isLoggedIn;
+          if (saved.currentUserId) state.currentUserId = saved.currentUserId;
+          if (saved.currentLang) state.currentLang = saved.currentLang;
+          if (Array.isArray(saved.users) && saved.users.length) state.users = saved.users;
+          if (Array.isArray(saved.groups)) state.groups = saved.groups;
+          if (Array.isArray(saved.sessions)) state.sessions = saved.sessions;
+          if (Array.isArray(saved.mails)) state.mails = saved.mails;
+          if (Array.isArray(saved.nameLogs)) state.nameLogs = saved.nameLogs;
+          if (Array.isArray(saved.chatMessages)) state.chatMessages = saved.chatMessages;
+
+          // Rehydrate stored Blob URLs from IndexedDB
+          for (const s of state.sessions) {
+            if (Array.isArray(s.folderVideos)) {
+              for (const v of s.folderVideos) {
+                if (v.blobKey) {
+                  const b = await getBlobFromDB(v.blobKey);
+                  if (b) v.url = URL.createObjectURL(b);
+                }
+              }
+            }
+            if (Array.isArray(s.attachments)) {
+              for (const a of s.attachments) {
+                if (a.blobKey) {
+                  const b = await getBlobFromDB(a.blobKey);
+                  if (b) a.url = URL.createObjectURL(b);
+                }
+              }
+            }
+          }
+          for (const m of state.chatMessages) {
+            if (Array.isArray(m.files)) {
+              for (const f of m.files) {
+                if (f.blobKey) {
+                  const b = await getBlobFromDB(f.blobKey);
+                  if (b) f.url = URL.createObjectURL(b);
+                }
+              }
+            }
+          }
+        }
+      } catch (e) {}
+    }
+
     // Initialize
-    populateLanguageSwitcher();
-    renderAll();
-    checkDeviceAccess();
+    (async () => {
+      await loadPersistentState();
+      populateLanguageSwitcher();
+      applyLanguage(state.currentLang);
+      renderAll();
+      checkDeviceAccess();
+    })();
   </script>
 
 </body>
