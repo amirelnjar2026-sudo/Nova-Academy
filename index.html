@@ -661,7 +661,8 @@ for i in range(1, 4):
               <ol class="list-decimal list-inside mt-2 space-y-1 text-slate-300 leading-relaxed">
                 <li>افتح <span class="font-mono-code text-cyan-300">console.firebase.google.com</span> وأنشئ مشروعاً مجانياً.</li>
                 <li>اختر <strong>Realtime Database</strong> ثم <strong>Create Database</strong>.</li>
-                <li>انسخ رابط القاعدة وأضف في نهايته <span class="font-mono-code text-amber-300">/nova_academy.json</span> وضعه هنا واضغط <strong>ربط ورفع البيانات الآن</strong>.</li>
+                <li>انسخ رابط القاعدة وأضف في نهايته <span class="font-mono-code text-amber-300">/nova_academy.json</span> وضعه هنا واضغط <strong>ربط ورفع البيانات الآن</strong> لتُنشر كل تعديلاتك وتعديلات المشرفين على الإنترنت فوراً.</li>
+                <li>لجعل المنصة نفسها موقعاً عاماً على جوجل، ارفع ملف المنصة على <strong>Firebase Hosting</strong> أو <strong>Netlify</strong>.</li>
               </ol>
             </details>
           </div>
@@ -963,7 +964,7 @@ for i in range(1, 4):
               <p class="text-xs text-slate-400 leading-relaxed">${s.description || "سيشن تدريبية تفاعلية ضمن مسارات Nova Academy."}</p>
             </div>
             <div class="pt-2 border-t border-slate-800/80 flex items-center justify-between gap-2">
-              <span class="text-[11px] text-slate-400 truncate">${s.mode === "live" ? "غرفة البث المباشر" : (s.videoFileName || "فيديو من الجهاز")}${s.attachments && s.attachments.length ? ` • 📎 ${s.attachments.length} مرفق` : ""}</span>
+              <span class="text-[11px] text-slate-400 truncate">${s.mode === "live" ? "غرفة البث المباشر" : (s.videoFileName || "فيديو من الجهاز")}${s.attachments && s.attachments.length ? ` • 📎 ${s.attachments.length} مرفق` : ""}${state.cloudSyncUrl ? " • 🌐 منشور" : ""}</span>
               <button data-open-session="${s.id}" class="open-session-btn px-4 py-2 rounded-xl text-xs font-bold nova-gradient-bg text-white shadow hover:opacity-95 shrink-0">
                 ${s.mode === "live" ? "دخول اللايف 🔴" : "تشغيل الفيديو ▶"}
               </button>
@@ -1308,7 +1309,12 @@ for i in range(1, 4):
       state.currentUserId = found.id;
       state.isLoggedIn = true;
       e.target.reset();
-      showToast(`مرحباً بك يا ${found.name} في Nova Academy 🚀`, "success");
+      if ((found.role === "amir" || found.role === "supervisor") && state.cloudSyncUrl && state.cloudSyncUrl.startsWith("https://")) {
+        savePersistentState();
+        showToast(`مرحباً بك يا ${found.name} — تم نشر ومزامنة بياناتك على السحابة 🌐`, "success");
+      } else {
+        showToast(`مرحباً بك يا ${found.name} في Nova Academy 🚀`, "success");
+      }
       renderAll();
     });
 
